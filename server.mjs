@@ -189,7 +189,7 @@ export function createService({ database = ':memory:', clock = () => Date.now(),
   async function route(req) {
     const url = new URL(req.url, 'http://localhost'); const path = url.pathname; const method = req.method;
     cleanup();
-    if (method === 'GET' && (path === '/' || path === '/health')) return { service: 'mlp-social', version: 1, matchmaking:true, account_inventory:true,dedicated_matches:!!pool,minigames_version:minigameVersion,game_version:'1.5.5',server_release:'1.9.6',hockey_version:hockeyVersion,hockey_cloud:true,player_profiles:true,football_version:footballVersion,sports:['baseball','hockey','football'] };
+    if (method === 'GET' && (path === '/' || path === '/health')) return { service: 'mlp-social', version: 1, matchmaking:true, account_inventory:true,dedicated_matches:!!pool,minigames_version:minigameVersion,game_version:'1.5.5',server_release:'1.9.7',hockey_version:hockeyVersion,hockey_cloud:true,player_profiles:true,football_version:footballVersion,sports:['baseball','hockey','football'] };
     if(method==='POST'&&path==='/internal/match'){
       const data=await body(req),worker=pool?.authenticate(String(data.match_id??''),req.headers['x-mlp-worker']);
       requireValue(worker,403,'Invalid match worker.');
