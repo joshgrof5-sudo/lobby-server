@@ -4,7 +4,7 @@
 set -Eeuo pipefail
 trap 'printf "\nDedicated setup stopped at line %s. Send this output before retrying.\n" "$LINENO" >&2' ERR
 release_url='https://github.com/joshgrof5-sudo/lobby-server/releases/download/server-v1.9.9/mlp-dedicated-1.9.9-linux-x86_64.tar.gz'
-release_sha='b2b856dc1674b625581028db7f0eb10276fb8db186ad09624c00ce763b06bdf9'
+release_sha='1afd35ba3973bb46e58ee3bce194aa2b837ff0f8217fedb8b061dd29f4378fae'
 app=/opt/mlp-social/app
 node=/opt/mlp-social/runtime/bin/node
 database=/var/lib/mlp-social/social.sqlite
