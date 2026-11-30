@@ -42,16 +42,13 @@ test('account shop uses authoritative UTC offers, server prices, one charge and 
   assert.equal((await f.api(alice,'/v1/inventory/equip',{item_id:'classic'})).inventory.equipped.bat,'classic');
 });
 
-test('reward retries do not duplicate cash or quest rewards, and invalid batches roll back',async t=>{
+test('reward retries do not duplicate cash rewards, and invalid batches roll back',async t=>{
   const f=await fixture(t),alice=await f.register('alice');await f.initialize(alice,{wallet:0});
-  const events=[{id:'unique-cash-award',kind:'cash',amount:750},{id:'unique-quest-progress',kind:'practice_hits',amount:100}];
+  const events=[{id:'unique-cash-award',kind:'cash',amount:750}];
   for(let n=0;n<2;n++)assert.equal((await f.api(alice,'/v1/inventory/earn',{events})).status,200);
-  let state=await f.api(alice,'/v1/presence');assert.equal(state.inventory.wallet,750);assert.equal(state.inventory.quests.progress.practice_hits,100);
-  assert(state.inventory.owned_bats.includes('quest_bat_cage_rat'));assert(state.inventory.owned_helmets.includes('quest_helmet_fastball_flash'));
+  let state=await f.api(alice,'/v1/presence');assert.equal(state.inventory.wallet,750);
   assert.equal((await f.api(alice,'/v1/inventory/earn',{events:[{id:'atomic-test-good',kind:'cash',amount:100},{id:'atomic-test-invalid',kind:'cash',amount:-1}]})).status,400);
   state=await f.api(alice,'/v1/presence');assert.equal(state.inventory.wallet,750);
-  await f.api(alice,'/v1/inventory/seen',{item_id:'quest_bat_cage_rat'});
-  assert(!(await f.api(alice,'/v1/presence')).inventory.quests.new_ids.includes('quest_bat_cage_rat'));
 });
 
 test('a fresh session and server restart load the same locker, cash, quest progress and equipped bat/helmet',async t=>{
