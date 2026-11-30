@@ -3,8 +3,8 @@
 # Only mlp-social is restarted. BouncyBallBattle and HTTPS are not restarted.
 set -Eeuo pipefail
 trap 'printf "\nDedicated setup stopped at line %s. Send this output before retrying.\n" "$LINENO" >&2' ERR
-release_url='https://github.com/joshgrof5-sudo/lobby-server/releases/download/server-v1.9.4/mlp-dedicated-1.9.4-linux-x86_64.tar.gz'
-release_sha='67a5c543e34fe37c61d260ba786d3c8fb30d855baac914c01dcf5fc2735026e4'
+release_url='https://github.com/joshgrof5-sudo/lobby-server/releases/download/server-v1.9.5/mlp-dedicated-1.9.5-linux-x86_64.tar.gz'
+release_sha='6579d110acd7377d4de976783d176d03aa2d2cf2baed56fe9aab9d5784c171ef'
 app=/opt/mlp-social/app
 node=/opt/mlp-social/runtime/bin/node
 database=/var/lib/mlp-social/social.sqlite
@@ -108,7 +108,7 @@ systemctl daemon-reload
 systemctl start mlp-social.service
 healthy=0
 for attempt in {1..20}; do
-    if "$node" --input-type=module -e "const r=await fetch('http://127.0.0.1:18081/health',{signal:AbortSignal.timeout(1500)});const d=await r.json();if(!r.ok||!d.dedicated_matches||d.game_version!=='1.5.5'||d.hockey_version!=='1.6.2-hockey'||d.server_release!=='1.9.0'||d.football_version!=='1.7.2-football'||d.minigames_version!=='1.9.0-minigames'||!d.sports.includes('football')||!d.hockey_cloud||!d.player_profiles)process.exit(1)" 2>/dev/null; then healthy=1; break; fi
+    if "$node" --input-type=module -e "const r=await fetch('http://127.0.0.1:18081/health',{signal:AbortSignal.timeout(1500)});const d=await r.json();if(!r.ok||!d.dedicated_matches||d.game_version!=='1.5.5'||d.hockey_version!=='1.6.3-hockey'||d.server_release!=='1.9.5'||d.football_version!=='1.7.2-football'||d.minigames_version!=='1.9.0-minigames'||!d.sports.includes('football')||!d.hockey_cloud||!d.player_profiles)process.exit(1)" 2>/dev/null; then healthy=1; break; fi
     sleep 1
 done
 (( healthy == 1 )) || rollback

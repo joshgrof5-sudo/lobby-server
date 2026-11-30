@@ -1,7 +1,7 @@
 {
   "name": "major-league-physics-social",
   "private": true,
-  "version": "1.9.4",
+  "version": "1.9.5",
   "type": "module",
   "engines": {
     "node": ">=24"

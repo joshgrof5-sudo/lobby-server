@@ -17,6 +17,7 @@ const token = () => randomBytes(32).toString('base64url');
 const digest = value => createHash('sha256').update(value).digest('hex');
 const normalize = value => String(value ?? '').trim().toLowerCase();
 const footballVersion = '1.7.2-football';
+const hockeyVersion = '1.6.3-hockey';
 class ApiError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
@@ -50,7 +51,7 @@ export function createService({ database = ':memory:', clock = () => Date.now(),
   if(!db.prepare('PRAGMA table_info(matches)').all().some(column=>column.name==='minigame'))db.exec("ALTER TABLE matches ADD COLUMN minigame TEXT NOT NULL DEFAULT ''");
   if(!db.prepare('PRAGMA table_info(matches)').all().some(column=>column.name==='slots'))db.exec('ALTER TABLE matches ADD COLUMN slots INTEGER NOT NULL DEFAULT 0');
   const minigameVersion='1.9.0-minigames';
-  const partySize=mode=>['derby','minigames'].includes(mode)?8:mode==='football'?6:mode==='hockey'?5:7;
+  const partySize=mode=>['derby','minigames'].includes(mode)?8:mode==='football'?6:mode==='hockey'?3:7;
   const canConnect=game=>['searching','connecting'].includes(game.phase)||(['hockey','football','minigames'].includes(game.mode)&&['selecting','playing'].includes(game.phase));
   const run = (sql, ...args) => db.prepare(sql).run(...args);
   const one = (sql, ...args) => db.prepare(sql).get(...args);
@@ -84,7 +85,7 @@ export function createService({ database = ':memory:', clock = () => Date.now(),
   const advanceMatches = () => {
     for(const game of all("SELECT * FROM matches WHERE phase IN ('searching','connecting')")) {
       const count=one('SELECT COUNT(*) AS n FROM match_members WHERE match_id=?',game.id).n;
-      if(game.phase==='searching' && (now()>=game.deadline || count===(game.mode==='football'?12:game.mode==='hockey'?10:14))){
+      if(game.phase==='searching' && (now()>=game.deadline || count===(game.mode==='football'?12:game.mode==='hockey'?6:14))){
         if(game.dedicated && !pool.ensure(game))continue;
         run("UPDATE matches SET phase='connecting',deadline=? WHERE id=?",now()+(game.dedicated?45:15),game.id);
       }
@@ -137,7 +138,7 @@ export function createService({ database = ':memory:', clock = () => Date.now(),
     if(!game)return null;
     const leader=one('SELECT u.id,u.username FROM users u JOIN parties p ON p.host=u.id WHERE p.id=?',game.host_party);
     const members=all('SELECT u.id,u.username,m.party_id,m.ready,p.team FROM match_members m JOIN users u ON u.id=m.user_id JOIN match_parties p ON p.party_id=m.party_id WHERE m.match_id=? ORDER BY u.username',game.id).map(member=>({...member,equipped:{...inventory.publicGear(member.id),...cloud.gear(member.id)}}));
-    const max=game.mode==='minigames'?game.slots:game.mode==='football'?12:game.mode==='hockey'?10:14;
+    const max=game.mode==='minigames'?game.slots:game.mode==='football'?12:game.mode==='hockey'?6:14;
     const roundLeader=members.some(member=>member.id===leader.id)?leader.id:members[0]?.id;
     return {...game,dedicated:!!game.dedicated,host_id:game.dedicated?'dedicated':leader.id,host_username:game.dedicated?'Match server':leader.username,members,max,bots:max-members.length,round_leader_id:roundLeader,server_now:now(),remaining:Math.max(0,game.deadline-now()),selection_remaining:Math.max(0,game.selection_deadline-now())};
   };
@@ -188,7 +189,7 @@ export function createService({ database = ':memory:', clock = () => Date.now(),
   async function route(req) {
     const url = new URL(req.url, 'http://localhost'); const path = url.pathname; const method = req.method;
     cleanup();
-    if (method === 'GET' && (path === '/' || path === '/health')) return { service: 'mlp-social', version: 1, matchmaking:true, account_inventory:true,dedicated_matches:!!pool,minigames_version:minigameVersion,game_version:'1.5.5',server_release:'1.9.0',hockey_version:'1.6.2-hockey',hockey_cloud:true,player_profiles:true,football_version:footballVersion,sports:['baseball','hockey','football'] };
+    if (method === 'GET' && (path === '/' || path === '/health')) return { service: 'mlp-social', version: 1, matchmaking:true, account_inventory:true,dedicated_matches:!!pool,minigames_version:minigameVersion,game_version:'1.5.5',server_release:'1.9.5',hockey_version:hockeyVersion,hockey_cloud:true,player_profiles:true,football_version:footballVersion,sports:['baseball','hockey','football'] };
     if(method==='POST'&&path==='/internal/match'){
       const data=await body(req),worker=pool?.authenticate(String(data.match_id??''),req.headers['x-mlp-worker']);
       requireValue(worker,403,'Invalid match worker.');
@@ -306,10 +307,10 @@ export function createService({ database = ':memory:', clock = () => Date.now(),
       if(existing)return state(user);
       const members=all('SELECT u.* FROM users u JOIN members m ON m.user_id=u.id WHERE m.party_id=?',party.id);
       requireValue(!members.some(member=>userMatch(member.id)),409,'Your party is still in a match. Wait for them or leave the party.');
-      requireValue(members.length<=(party.mode==='football'?6:party.mode==='hockey'?5:7),409,'This party exceeds the team size for its sport.');
+      requireValue(members.length<=(party.mode==='football'?6:party.mode==='hockey'?3:7),409,'This party exceeds the team size for its sport.');
       requireValue(members.every(member=>member.seen>=now()-30),409,'Wait for everyone in your party to reconnect.');
       const version=String(data.version ?? '1.2.0');
-      const dedicatedVersion=party.mode==='football'?footballVersion:party.mode==='hockey'?'1.6.2-hockey':'1.5.5';
+      const dedicatedVersion=party.mode==='football'?footballVersion:party.mode==='hockey'?hockeyVersion:'1.5.5';
       if(pool&&version===dedicatedVersion&&party.version!==version){run('UPDATE parties SET version=? WHERE id=?',version,party.id);party.version=version;}
       requireValue(version===party.version,409,'Everyone needs the same game update.');
       if(pool)requireValue(version===dedicatedVersion,409,'Install the dedicated-server game update before finding a match.');
@@ -319,7 +320,7 @@ export function createService({ database = ':memory:', clock = () => Date.now(),
           const counts={Red:0,Blue:0};
           for(const row of all('SELECT p.team,COUNT(*) AS n FROM match_members m JOIN match_parties p ON p.party_id=m.party_id WHERE m.match_id=? GROUP BY p.team',candidate.id))counts[row.team]=row.n;
           const choices=['Red','Blue'].sort((a,b)=>counts[a]-counts[b]);
-          team=choices.find(side=>counts[side]+members.length<=(party.mode==='football'?6:party.mode==='hockey'?5:7));
+          team=choices.find(side=>counts[side]+members.length<=(party.mode==='football'?6:party.mode==='hockey'?3:7));
           if(team){game=candidate;break;}
         }
         if(!game) {

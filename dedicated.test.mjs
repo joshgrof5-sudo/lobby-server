@@ -22,13 +22,13 @@ async function fixture(t){
   return {api,worker,register,playing,captain,friend,match,service,child,advance:seconds=>{time+=seconds*1000;}};
 }
 
-test('hockey uses the shared account service, a separate ten-skater queue and a hockey worker',async t=>{
+test('hockey uses the shared account service, a separate six-skater queue and a hockey worker',async t=>{
   const f=await fixture(t);
   const hockey=await f.register('hockey_captain');
-  const party=(await f.api(hockey,'/v1/parties/create',{mode:'hockey',version:'1.6.2-hockey'})).party;
-  assert.equal(party.mode,'hockey');assert.equal(party.max,5);
-  const match=(await f.api(hockey,'/v1/matchmaking/join',{version:'1.6.2-hockey'})).match;
-  assert.notEqual(match.id,f.match.id);assert.equal(match.mode,'hockey');assert.equal(match.max,10);assert.equal(match.bots,9);
+  const party=(await f.api(hockey,'/v1/parties/create',{mode:'hockey',version:'1.6.3-hockey'})).party;
+  assert.equal(party.mode,'hockey');assert.equal(party.max,3);
+  const match=(await f.api(hockey,'/v1/matchmaking/join',{version:'1.6.3-hockey'})).match;
+  assert.notEqual(match.id,f.match.id);assert.equal(match.mode,'hockey');assert.equal(match.max,6);assert.equal(match.bots,5);
   await f.playing();await f.worker('finish');
   f.advance(30);await f.api(hockey,'/v1/presence');f.advance(31);await f.api(hockey,'/v1/presence');
   const worker=[...f.service.pool.workers.values()][0];
@@ -105,7 +105,7 @@ test('football has six-player parties, twelve-player matches, isolated queues an
   }
   const extra=await f.register('football_extra');
   await f.api(extra,'/v1/parties/join',{code:party.code},409);
-  await f.api(football,'/v1/matchmaking/join',{version:'1.6.2-hockey'},409);
+  await f.api(football,'/v1/matchmaking/join',{version:'1.6.3-hockey'},409);
   await f.api(football,'/v1/matchmaking/join',{version:'1.7.1-football'},409);
   const match=(await f.api(football,'/v1/matchmaking/join',{version:'1.7.2-football'})).match;
   assert.notEqual(match.id,f.match.id); assert.equal(match.mode,'football'); assert.equal(match.max,12); assert.equal(match.bots,6);
